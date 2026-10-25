@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>quadrado voador </title>
+  <style>
+    body {
+      background-color: #222;
+      color: #fff;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    canvas {
+      background-color: #70c5ce;
+      border: 2px solid #fff;
+      display: block;
+    }
+
+    p {
+      margin-top: 10px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="gameCanvas" width="360" height="500"></canvas>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // estado jogo
+    let gameState = 'START'; // '
+    let score = 0;
+    let frameCount = 0;
+
+    // quadrado que voa
+    const bird = {
+      x: 50,
+      y: 200,
+      size: 16,
+      gravity: 0.35,
+      lift: -6,
+      velocity: 0,
+
+      draw() {
+        ctx.fillStyle = 'purple';
+        ctx.fillRect(this.x, this.y, this.size, this.size);
+      },
+
+      update() {
+        this.velocity += this.gravity;
+        this.y += this.velocity;
+
+        // teto
+        if (this.y < 0) {
+          this.y = 0;
+          this.velocity = 0;
+        }
+
+        // chão
+        if (this.y + this.size >= canvas.height - 50) {
+          this.y = canvas.height - 50 - this.size;
+          gameState = 'GAMEOVER';
+        }
+      },
+
+      flap() {
+        this.velocity = this.lift;
+      },
+
+      reset() {
+        this.y = 200;
+        this.velocity = 0;
+      }
+    };
+
+    // canos 
+    const pipes = [];
+    const pipeWidth = 40;
+    const pipeGap = 110;
+    const pipeSpeed = 2;
+
+    function spawnPipe() {
+      const minHeight = 30;
+      const maxHeight = canvas.height - 50 - pipeGap - minHeight;
+      const topHeight = Math.floor(Math.random() * (maxHeight - minHeight + 1)) + minHeight;
+
+      pipes.push({
+        x: canvas.width,
+        top: topHeight,
+        bottom: canvas.height - 50 - topHeight - pipeGap,
+        passed: false
+      });
+    }
+
+    function updatePipes() {
+      if (frameCount % 90 === 0) {
+        spawnPipe();
+      }
+
+      for (let i = pipes.length - 1; i >= 0; i--) {
+        const p = pipes[i];
+        p.x -= pipeSpeed;
+
+        // pontuação
+        if (!p.passed && p.x + pipeWidth < bird.x) {
+          p.passed = true;
+          score++;
+        }
+
+        // colisão com canos
+        if (
+          bird.x + bird.size > p.x &&
+          bird.x < p.x + pipeWidth &&
+          (bird.y < p.top || bird.y + bird.size > canvas.height - 50 - p.bottom)
+        ) {
+          gameState = 'GAMEOVER';
+        }
+
+        // remover cano fora da tela
+        if (p.x + pipeWidth < 0) {
+          pipes.splice(i, 1);
+        }
+      }
+    }
+
+    function drawPipes() {
+      ctx.fillStyle = 'green';
+      pipes.forEach(p => {
+        // cano de cima
+        ctx.fillRect(p.x, 0, pipeWidth, p.top);
+        // cano de baixo
+        ctx.fillRect(p.x, canvas.height - 50 - p.bottom, pipeWidth, p.bottom);
+      });
+    }
+
+    function drawGround() {
+      ctx.fillStyle = '#ded895';
+      ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
+    }
+
+    function drawUI() {
+      ctx.fillStyle = '#fff';
+      ctx.font = '20px sans-serif';
+      ctx.textAlign = 'center';
+
+      if (gameState === 'START') {
+        ctx.fillText('Clique para Iniciar', canvas.width / 2, canvas.height / 2);
+      } else if (gameState === 'PLAYING') {
+        ctx.fillText(score, canvas.width / 2, 40);
+      } else if (gameState === 'GAMEOVER') {
+        ctx.fillText('Fim de Jogo!', canvas.width / 2, canvas.height / 2 - 20);
+        ctx.fillText('Pontos: ' + score, canvas.width / 2, canvas.height / 2 + 15);
+        ctx.font = '14px sans-serif';
+        ctx.fillText('Clique para Jogar de Novo', canvas.width / 2, canvas.height / 2 + 50);
+      }
+    }
+
+    function resetGame() {
+      bird.reset();
+      pipes.length = 0;
+      score = 0;
+      frameCount = 0;
+      gameState = 'PLAYING';
+    }
+
+    function handleInput() {
+      if (gameState === 'START' || gameState === 'GAMEOVER') {
+        resetGame();
+      } else if (gameState === 'PLAYING') {
+        bird.flap();
+      }
+    }
+
+    // loop do jogo
+    function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (gameState === 'PLAYING') {
+        frameCount++;
+        bird.update();
+        updatePipes();
+      }
+
+      drawPipes();
+      drawGround();
+      bird.draw();
+      drawUI();
+
+      requestAnimationFrame(loop);
+    }
+
+    // evento de controle
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.code === 'ArrowUp') {
+        e.preventDefault();
+        handleInput();
+      }
+    });
+
+    canvas.addEventListener('click', handleInput);
+
+    loop();
+  </script>
+</body>
+</html>
