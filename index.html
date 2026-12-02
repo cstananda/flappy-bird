@@ -1,31 +1,31 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>quadrado voador </title>
+  <meta charset="UTF-8"> 
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+  <title>quadrado voador </title> 
   <style>
     body {
-      background-color: #222;
-      color: #fff;
-      font-family: sans-serif;
-      display: flex;
+      background-color: #222; 
+      color: #fff; 
+      font-family: sans-serif; 
+      display: flex; 
       flex-direction: column;
-      align-items: center;
+      align-items: center; 
       justify-content: center;
-      min-height: 100vh;
-      margin: 0;
+      min-height: 100vh; 
+      margin: 0; 
     }
 
     canvas {
-      background-color: #70c5ce;
-      border: 2px solid #fff;
-      display: block;
+      background-color: #70c5ce; 
+      border: 2px solid #fff; 
+      display: block; /* 
     }
 
     p {
-      margin-top: 10px;
-      font-size: 14px;
+      margin-top: 10px; 
+      font-size: 14px; 
     }
   </style>
 </head>
@@ -35,181 +35,181 @@
 
   <script>
     const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d'); 
 
     // estado jogo
-    let gameState = 'START'; // '
-    let score = 0;
-    let frameCount = 0;
+    let gameState = 'START'; // Estado atual: 'START' (início), 'PLAYING' (jogando) ou 'GAMEOVER' (fim de jogo)
+    let score = 0; // Pontuação do jogador na partida atual
+    let frameCount = 0; // Contador de quadros (frames) para controlar intervalos no jogo
 
     // quadrado que voa
     const bird = {
-      x: 50,
-      y: 200,
-      size: 16,
-      gravity: 0.35,
-      lift: -6,
-      velocity: 0,
+      x: 50, // Posição horizontal fixa do quadrado na tela
+      y: 200, // Posição vertical inicial (eixo Y cresce de cima para baixo)
+      size: 16, // Largura e altura do quadrado (16x16 pixels)
+      gravity: 0.35, // Aceleração somada à velocidade a cada frame (puxa para baixo)
+      lift: -6, // Velocidade negativa aplicada ao pular (move para cima)
+      velocity: 0, // Velocidade vertical atual do quadrado
 
       draw() {
-        ctx.fillStyle = 'purple';
-        ctx.fillRect(this.x, this.y, this.size, this.size);
+        ctx.fillStyle = 'purple'; 
+        ctx.fillRect(this.x, this.y, this.size, this.size); 
       },
 
       update() {
-        this.velocity += this.gravity;
-        this.y += this.velocity;
+        this.velocity += this.gravity; // Aplica a gravidade, aumentando a velocidade para baixo a cada frame
+        this.y += this.velocity; // Atualiza a posição vertical com base na velocidade atual
 
         // teto
-        if (this.y < 0) {
-          this.y = 0;
-          this.velocity = 0;
+        if (this.y < 0) { // Impede que o quadrado ultrapasse o topo da tela
+          this.y = 0; // Trava na borda superior
+          this.velocity = 0; // Zera a velocidade vertical ao bater no teto
         }
 
         // chão
-        if (this.y + this.size >= canvas.height - 50) {
-          this.y = canvas.height - 50 - this.size;
-          gameState = 'GAMEOVER';
+        if (this.y + this.size >= canvas.height - 50) { // Verifica se a base do quadrado encostou no chão
+          this.y = canvas.height - 50 - this.size; // Alinha o quadrado exatamente sobre a superfície do chão
+          gameState = 'GAMEOVER'; // Encerra a partida ao bater no chão
         }
       },
 
       flap() {
-        this.velocity = this.lift;
+        this.velocity = this.lift; // Impulsiona o quadrado para cima definindo velocidade negativa (-6)
       },
 
       reset() {
-        this.y = 200;
-        this.velocity = 0;
+        this.y = 200; // Retorna o quadrado para a altura inicial
+        this.velocity = 0; // Zera a velocidade vertical para recomeçar
       }
     };
 
     // canos 
-    const pipes = [];
-    const pipeWidth = 40;
-    const pipeGap = 110;
-    const pipeSpeed = 2;
+    const pipes = []; // Lista que guarda todos os pares de canos ativos na tela
+    const pipeWidth = 40; 
+    const pipeGap = 110; // Espaço vertical livre entre o cano de cima e o de baixo
+    const pipeSpeed = 2; // Velocidade com que os canos se movem para a esquerda por frame
 
     function spawnPipe() {
-      const minHeight = 30;
-      const maxHeight = canvas.height - 50 - pipeGap - minHeight;
-      const topHeight = Math.floor(Math.random() * (maxHeight - minHeight + 1)) + minHeight;
+      const minHeight = 30; // Altura mínima canos
+      const maxHeight = canvas.height - 50 - pipeGap - minHeight; // Altura máxima do cano superior sem invadir o chao nem o vao
+      const topHeight = Math.floor(Math.random() * (maxHeight - minHeight + 1)) + minHeight; // Sorteia altura aleatória para o cano de cima
 
       pipes.push({
-        x: canvas.width,
-        top: topHeight,
-        bottom: canvas.height - 50 - topHeight - pipeGap,
-        passed: false
+        x: canvas.width, // Nasce logo após a borda direita do canvas
+        top: topHeight, // Altura do cano superior (a partir do topo y = 0)
+        bottom: canvas.height - 50 - topHeight - pipeGap, // Altura do cano inferior acima do chão
+        passed: false // Indica se o jogador já passou por este cano para contar ponto uma única vez
       });
     }
 
     function updatePipes() {
-      if (frameCount % 90 === 0) {
+      if (frameCount % 90 === 0) { // A cada 90 frames, cria um novo par de canos
         spawnPipe();
       }
 
-      for (let i = pipes.length - 1; i >= 0; i--) {
-        const p = pipes[i];
-        p.x -= pipeSpeed;
+      for (let i = pipes.length - 1; i >= 0; i--) { // Percorre de trás para frente para remover itens com splice sem pular índices
+        const p = pipes[i]; // Cano atual sendo processado
+        p.x -= pipeSpeed; // Move o cano para a esquerda
 
         // pontuação
-        if (!p.passed && p.x + pipeWidth < bird.x) {
-          p.passed = true;
-          score++;
+        if (!p.passed && p.x + pipeWidth < bird.x) { // Se ainda não contou ponto e a borda direita do cano passou do quadrado
+          p.passed = true; // Marca como contado para não somar de novo no próximo frame
+          score++; // Incrementa a pontuação em 1
         }
 
         // colisão com canos
         if (
-          bird.x + bird.size > p.x &&
-          bird.x < p.x + pipeWidth &&
-          (bird.y < p.top || bird.y + bird.size > canvas.height - 50 - p.bottom)
+          bird.x + bird.size > p.x && // Borda direita do quadrado passou da borda esquerda do cano
+          bird.x < p.x + pipeWidth && // Borda esquerda do quadrado ainda não passou da borda direita do cano
+          (bird.y < p.top || bird.y + bird.size > canvas.height - 50 - p.bottom) // Topo acima do cano de cima OU base abaixo do cano de baixo
         ) {
-          gameState = 'GAMEOVER';
+          gameState = 'GAMEOVER'; // Encerra o jogo em caso de colisão
         }
 
         // remover cano fora da tela
-        if (p.x + pipeWidth < 0) {
-          pipes.splice(i, 1);
+        if (p.x + pipeWidth < 0) { // Verifica se o cano saiu completamente pela esquerda da tela
+          pipes.splice(i, 1); // Remove o cano do array para liberar memória
         }
       }
     }
 
     function drawPipes() {
-      ctx.fillStyle = 'green';
+      ctx.fillStyle = 'green'; 
       pipes.forEach(p => {
         // cano de cima
-        ctx.fillRect(p.x, 0, pipeWidth, p.top);
+        ctx.fillRect(p.x, 0, pipeWidth, p.top); // Retângulo superior começando no topo (y = 0)
         // cano de baixo
-        ctx.fillRect(p.x, canvas.height - 50 - p.bottom, pipeWidth, p.bottom);
+        ctx.fillRect(p.x, canvas.height - 50 - p.bottom, pipeWidth, p.bottom); // Retângulo inferior encostado no chão
       });
     }
 
     function drawGround() {
-      ctx.fillStyle = '#ded895';
-      ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
+      ctx.fillStyle = '#ded895'; // Cor bege
+      ctx.fillRect(0, canvas.height - 50, canvas.width, 50); // Desenha a faixa de 50px de altura na base do canvas
     }
 
     function drawUI() {
-      ctx.fillStyle = '#fff';
-      ctx.font = '20px sans-serif';
-      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fff'; // Cor branca para os textos da interface
+      ctx.font = '20px sans-serif'; // Fonte e tamanho padrão dos avisos e placar
+      ctx.textAlign = 'center'; // Centraliza o texto horizontalmente no ponto X informado
 
       if (gameState === 'START') {
-        ctx.fillText('Clique para Iniciar', canvas.width / 2, canvas.height / 2);
+        ctx.fillText('Clique para Iniciar', canvas.width / 2, canvas.height / 2); // Instrução inicial no centro da tela
       } else if (gameState === 'PLAYING') {
-        ctx.fillText(score, canvas.width / 2, 40);
+        ctx.fillText(score, canvas.width / 2, 40); // Exibe a pontuação atual no topo central durante a partida
       } else if (gameState === 'GAMEOVER') {
-        ctx.fillText('Fim de Jogo!', canvas.width / 2, canvas.height / 2 - 20);
-        ctx.fillText('Pontos: ' + score, canvas.width / 2, canvas.height / 2 + 15);
-        ctx.font = '14px sans-serif';
-        ctx.fillText('Clique para Jogar de Novo', canvas.width / 2, canvas.height / 2 + 50);
+        ctx.fillText('Fim de Jogo!', canvas.width / 2, canvas.height / 2 - 20); // Mensagem de derrota
+        ctx.fillText('Pontos: ' + score, canvas.width / 2, canvas.height / 2 + 15); // Mostra a pontuação final
+        ctx.font = '14px sans-serif'; // 
+        ctx.fillText('Clique para Jogar de Novo', canvas.width / 2, canvas.height / 2 + 50); // Orienta como reiniciar
       }
     }
 
     function resetGame() {
-      bird.reset();
-      pipes.length = 0;
-      score = 0;
-      frameCount = 0;
-      gameState = 'PLAYING';
+      bird.reset(); // Reseta posição e velocidade do quadrado
+      pipes.length = 0; // Limpa todos os canos da partida anterior
+      score = 0; // Zera a pontuação
+      frameCount = 0; // Reinicia o contador de frames
+      gameState = 'PLAYING'; // Coloca o jogo em andamento
     }
 
     function handleInput() {
       if (gameState === 'START' || gameState === 'GAMEOVER') {
-        resetGame();
+        resetGame(); // Inicia ou reinicia a partida se estiver na tela inicial ou de fim de jogo
       } else if (gameState === 'PLAYING') {
-        bird.flap();
+        bird.flap(); // Faz o quadrado pular durante a partida
       }
     }
 
     // loop do jogo
     function loop() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, canvas.width, canvas.height); // Apaga todo o frame anterior antes de desenhar o próximo
 
-      if (gameState === 'PLAYING') {
-        frameCount++;
-        bird.update();
-        updatePipes();
+      if (gameState === 'PLAYING') { // Só atualiza física, tempo e canos enquanto estiver jogando
+        frameCount++; // Avança o contador de frames
+        bird.update(); // Atualiza gravidade, movimento e limites do quadrado
+        updatePipes(); // Move canos, gera novos, conta pontos e checa colisões
       }
 
-      drawPipes();
-      drawGround();
-      bird.draw();
-      drawUI();
+      drawPipes(); // 1ª camada: desenha os canos
+      drawGround(); // 2ª camada: desenha o chão por cima da base dos canos
+      bird.draw(); // 3ª camada: desenha o quadrado
+      drawUI(); // 4ª camada: desenha textos e placar por cima de tudo
 
-      requestAnimationFrame(loop);
+      requestAnimationFrame(loop); // Solicita ao navegador executar loop() novamente no próximo frame
     }
 
     // evento de controle
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'Space' || e.code === 'ArrowUp') {
-        e.preventDefault();
-        handleInput();
+    window.addEventListener('keydown', (e) => { // Escuta teclas pressionadas no teclado
+      if (e.code === 'Space' || e.code === 'ArrowUp') { // Teclas de pulo/ação: Espaço ou Seta para Cima
+        e.preventDefault(); // Evita que espaço ou seta para Cima rolem a página
+        handleInput(); // Executa a ação correspondente ao estado do jogo
       }
     });
 
-    canvas.addEventListener('click', handleInput);
+    canvas.addEventListener('click', handleInput); // Permite jogar clicando com o mouse no canvas
 
-    loop();
+    loop(); 
   </script>
 </body>
 </html>
